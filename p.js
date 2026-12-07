@@ -82,9 +82,7 @@ if (typeof Element !== 'undefined' && !Element.prototype.closest) {  Element.pro
       backBtn.style.display = showBack ? 'flex' : 'none';
     }
 
-    var tbEl = document.getElementById('mui-top-btn');
-    if (tbEl && document.querySelector('.player')) tbEl.classList.remove('visible');
-    if (getField('keyboard_default_lang', '') !== 'ru') setField('keyboard_default_lang', 'ru');
+    var appLang = getField('language', 'ru'); if ((appLang === 'ru' || appLang === 'en') && getField('keyboard_default_lang', '') !== appLang) setField('keyboard_default_lang', appLang);
   }
 
   function applyTheme() {
@@ -174,7 +172,7 @@ if (typeof Element !== 'undefined' && !Element.prototype.closest) {  Element.pro
           title: folder.title,
           items: subItems,
           onSelect: function (sel) {
-            Lampa.Settings.create(sel.component);
+            Lampa.Settings.create(sel.component, { onBack: function () { openPluginsFolder(backTo); } });
           },
           onBack: function () { openPluginsFolder(backTo); }
         });
@@ -272,88 +270,9 @@ if (typeof Element !== 'undefined' && !Element.prototype.closest) {  Element.pro
   function searchRutubeTrailer(movie) {
     var title = (movie && (movie.title || movie.name || movie.original_title || movie.original_name)) || '';
     var q = encodeURIComponent((title + ' трейлер').trim());
-    var apiUrl = 'https://' + 'rutube.ru' + '/api/search/video/?query=' + q + '&format=json';
     var webSearchUrl = 'https://' + 'rutube.ru' + '/search/?query=' + q;
-    if (Lampa.Noty && Lampa.Noty.show) Lampa.Noty.show('Поиск трейлера на RuTube...');
-
-    function openRtFrame(srcUrl) {
-      var prevCtrl = (Lampa.Controller && Lampa.Controller.enabled) ? Lampa.Controller.enabled().name : 'content';
-      var iframe = $('<div style="position:fixed;top:0;left:0;right:0;bottom:0;z-index:999;background:#000"><iframe src="' + srcUrl + '" style="width:100%;height:100%;border:0" allow="autoplay; fullscreen" allowfullscreen></iframe><div id="mui-rt-close" class="selector" style="position:fixed;top:1em;right:1em;z-index:1000;padding:0.6em 1.1em;background:rgba(255,255,255,0.9);color:#000;border-radius:0.7em;font-weight:700;cursor:pointer">✕ Закрыть</div></div>');
-      function onRtKey(ev) {
-        if (ev.keyCode === 27 || ev.keyCode === 8 || ev.keyCode === 461 || ev.keyCode === 10009) {
-          ev.preventDefault(); ev.stopPropagation(); closeRt();
-        }
-      }
-      function closeRt() {
-        window.removeEventListener('keydown', onRtKey, true);
-        iframe.remove();
-        if (Lampa.Controller) {
-          Lampa.Controller.toggle(prevCtrl);
-          var trFocus = document.querySelector('.full-start .view--trailer, .full-start-new .view--trailer');
-          if (trFocus && Lampa.Controller.collectionFocus) Lampa.Controller.collectionFocus(trFocus, document);
-        }
-      }
-      window.addEventListener('keydown', onRtKey, true);
-      iframe.find('#mui-rt-close').on('click hover:enter', closeRt);
-      $(document.body).append(iframe);
-      if (Lampa.Controller) {
-        Lampa.Controller.add('mui_rutube', {
-          toggle: function () { Lampa.Controller.collectionSet(iframe); Lampa.Controller.collectionFocus(iframe.find('#mui-rt-close')[0], iframe); },
-          back: closeRt
-        });
-        Lampa.Controller.toggle('mui_rutube');
-      }
-    }
-
-    function handleData(raw) {
-      var res = (typeof raw === 'string') ? JSON.parse(raw || '{}') : (raw || {});
-      if (res && typeof res.contents === 'string') res = JSON.parse(res.contents || '{}');
-      var list = (res && res.results) ? res.results.slice(0, 10) : [];
-      if (!list.length) return false;
-      var items = list.map(function (v) {
-        return { title: v.title || 'Трейлер', subtitle: 'RuTube • ' + (v.duration ? Math.round(v.duration / 60) + ' мин' : 'видео'), embed: (v.embed_url || ('https://' + 'rutube.ru' + '/play/embed/' + v.id)) + '?autoplay=1' };
-      });
-      Lampa.Select.show({
-        title: 'Трейлеры RuTube: ' + title, items: items,
-        onSelect: function (sel) { openRtFrame(sel.embed); },
-        onBack: function () { Lampa.Controller.toggle('content'); }
-      });
-      return true;
-    }
-
-    var urls = [
-      apiUrl,
-      'https://codetabs.com' + '/v1/proxy?quest=' + encodeURIComponent(apiUrl),
-      'https://' + 'thingproxy.freeboard.io' + '/fetch/' + apiUrl,
-      'https://' + 'api.allorigins.win' + '/get?url=' + encodeURIComponent(apiUrl)
-    ];
-
-    function tryNext(idx) {
-      if (idx >= urls.length) {
-        if (Lampa.Noty && Lampa.Noty.show) Lampa.Noty.show('Открываем поиск трейлера на RuTube...');
-        try { window.open(webSearchUrl, '_blank'); } catch (e) { location.href = webSearchUrl; }
-        return;
-      }
-      var x = new XMLHttpRequest();
-      x.open('GET', urls[idx], true);
-      x.timeout = 4500;
-      x.onload = function () {
-        try { if (!handleData(x.responseText)) tryNext(idx + 1); }
-        catch (e) { tryNext(idx + 1); }
-      };
-      x.onerror = x.ontimeout = function () { tryNext(idx + 1); };
-      x.send();
-    }
-
-    if (Lampa.Reguest) {
-      var net = new Lampa.Reguest();
-      net.timeout(4500);
-      net.native(apiUrl, function (data) {
-        try { if (!handleData(data)) tryNext(1); } catch (e) { tryNext(1); }
-      }, function () { tryNext(0); }, false, { dataType: 'text' });
-    } else {
-      tryNext(0);
-    }
+    if (Lampa.Noty && Lampa.Noty.show) Lampa.Noty.show('Открываем поиск трейлера на RuTube...');
+    try { window.open(webSearchUrl, '_blank'); } catch (e) { location.href = webSearchUrl; }
   }
 
   function initSettings() {
@@ -566,7 +485,7 @@ if (typeof Element !== 'undefined' && !Element.prototype.closest) {  Element.pro
       'body.mui-color-buttons .view--torrent svg{color:#22c55e !important}',
       'body.mui-color-buttons .view--trailer svg,.button--trailer svg{color:#f43f5e !important}',
       'body.mui-hide-trailers .items-line--type-trailer{display:none !important}',
-      'body.mui-hide-trailers .items-line:has(.card--trailer){display:none !important}',
+      
       'body.mui-hide-ss-clock .screensaver__datetime{display:none !important}',
       '#mui-player-clock{position:fixed;z-index:51;font-size:1.45em;font-weight:600;padding:0.25em 0.65em;border-radius:0.5em;background:rgba(0,0,0,0.45);color:#fff;pointer-events:none;transition:opacity 0.25s ease}',
       '#mui-player-clock.is-hidden{opacity:0}',
@@ -596,7 +515,7 @@ if (typeof Element !== 'undefined' && !Element.prototype.closest) {  Element.pro
       'body.mui-tv.mui-mode-pro .menu,body.mui-tv.mui-mode-pro .full-start__button,body.mui-tv.mui-mode-pro .modal__content,body.mui-tv.mui-mode-pro .selectbox__content,body.mui-tv.mui-mode-pro .settings__content,body.mui-tv.mui-mode-pro .player-panel{-webkit-backdrop-filter:none !important;backdrop-filter:none !important;background-color:rgba(12,15,24,0.96) !important}',
       'body.mui-tv.mui-mode-pro *{transition:none !important}',
       'body.mui-mobile .head__body{padding:0.35em 0.7em !important}','body.mui-mobile .head__actions{gap:0.3em !important}','body.mui-mobile .navigation-bar,body.mui-tablet .navigation-bar{left:0 !important;right:0 !important;bottom:0 !important;width:100% !important;max-width:100% !important;margin:0 !important;border-radius:0 !important;background:rgba(11,14,22,0.96) !important;border-top:1px solid rgba(255,255,255,0.12) !important;box-shadow:0 -6px 24px rgba(0,0,0,0.5) !important;padding:0 env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px) !important;box-sizing:border-box !important}','body.mui-mode-pro.mui-mobile .navigation-bar,body.mui-mode-pro.mui-tablet .navigation-bar{background:rgba(11,14,22,0.82) !important;-webkit-backdrop-filter:blur(18px) !important;backdrop-filter:blur(18px) !important}','body.mui-mobile .navigation-bar__body,body.mui-tablet .navigation-bar__body{width:100% !important;max-width:100% !important;margin:0 !important;padding:0.25em 0.5em !important;background:transparent !important;border-radius:0 !important;display:flex !important;justify-content:space-around !important;align-items:center !important;box-sizing:border-box !important}','body.mui-mobile .navigation-bar__item,body.mui-tablet .navigation-bar__item{flex:1 1 0 !important;min-width:0 !important;border-radius:0.75em !important;padding:0.35em 0.2em !important;transition:background 0.2s ease,color 0.2s ease !important}','body.mui-mobile .navigation-bar__item.active,body.mui-mobile .navigation-bar__item.focus{background:rgba(255,255,255,0.1) !important;color:var(--mui-accent) !important}','body.mui-mobile.mui-portrait .full-start,body.mui-mobile.mui-portrait .full-start-new{padding:0 0.7em !important;margin-top:0 !important}','body.mui-mobile.mui-portrait .full-start__poster img,body.mui-mobile.mui-portrait .full-start-new__poster img{max-height:36vh !important;object-fit:cover !important}','body.mui-mobile.mui-portrait .full-start__buttons,body.mui-mobile.mui-portrait .full-start-new__buttons{display:grid !important;grid-template-columns:repeat(2,minmax(0,1fr)) !important;gap:0.45em !important;width:100% !important}','body.mui-mobile.mui-portrait .full-start__button,body.mui-mobile.mui-portrait .full-start-new__button{width:100% !important;min-width:0 !important;padding:0.65em 0.5em !important;justify-content:center !important;margin:0 !important;overflow:hidden !important;text-overflow:ellipsis !important;white-space:nowrap !important;box-sizing:border-box !important}','body.mui-mobile.mui-landscape .head{padding:0.4em 1em !important}','body.mui-mobile.mui-landscape .full-start{padding-top:0.5em !important}','body.mui-mobile.mui-landscape .full-start__poster{width:11em !important}','body.mui-mobile.mui-landscape .full-start__title{font-size:1.7em !important}','body.mui-mobile.mui-landscape .full-start__buttons{display:flex !important;flex-wrap:wrap !important;gap:0.5em !important}','body.mui-mobile.mui-landscape .wrap__left,body.mui-mobile.mui-landscape .activity__body{padding-left:env(safe-area-inset-left,0px) !important;padding-right:env(safe-area-inset-right,0px) !important}','body.mui-tablet .full-start__poster{width:14em !important}',
-      'body.mui-tablet .full-start__buttons{gap:0.65em !important}','#mui-top-btn{position:fixed;right:0.85em;bottom:calc(4.9em + env(safe-area-inset-bottom,0px));z-index:48;width:2.5em;height:2.5em;border-radius:50%;background:rgba(255,255,255,0.9);color:#000;font-size:1.15em;font-weight:800;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 16px rgba(0,0,0,0.45);opacity:0;pointer-events:none;transform:translateY(10px);transition:opacity 0.2s ease,transform 0.2s ease;cursor:pointer}','body.mui-mode-pro #mui-top-btn{background:rgba(15,20,32,0.85);color:#fff;border:1px solid rgba(255,255,255,0.22);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}','#mui-top-btn.visible{opacity:1;pointer-events:auto;transform:translateY(0)}','body.settings--open #mui-top-btn,body.selectbox--open #mui-top-btn,body.modal--open #mui-top-btn,body:has(.player) #mui-top-btn{opacity:0 !important;pointer-events:none !important}'
+      'body.mui-tablet .full-start__buttons{gap:0.65em !important}'
     ].join('');
     var style = document.createElement('style');
     style.id = 'modern-ui-styles';
@@ -636,7 +555,7 @@ if (typeof Element !== 'undefined' && !Element.prototype.closest) {  Element.pro
       var back = $('<div id="mui-back-btn" title="Назад"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></div>');
       back.on('click hover:enter', function () {
         if (document.querySelector('.player') && Lampa.Player && typeof Lampa.Player.close === 'function') Lampa.Player.close();
-        else if (document.body.classList.contains('settings--open') || document.body.classList.contains('selectbox--open') || document.body.classList.contains('modal--open')) { if (Lampa.Controller && typeof Lampa.Controller.back === 'function') Lampa.Controller.back(); else Lampa.Activity.back(); } else Lampa.Activity.back();
+        else if (document.body.classList.contains('settings--open') || document.body.classList.contains('selectbox--open') || document.body.classList.contains('modal--open')) { if (Lampa.Controller && typeof Lampa.Controller.back === 'function') Lampa.Controller.back(); else (Lampa.Activity.backward ? Lampa.Activity.backward() : Lampa.Activity.back()); } else (Lampa.Activity.backward ? Lampa.Activity.backward() : Lampa.Activity.back());
       });
       $(document.body).append(back);
     }
@@ -729,20 +648,7 @@ if (typeof Element !== 'undefined' && !Element.prototype.closest) {  Element.pro
         });
         _mo.observe(document.body, { childList: true, subtree: true });
       }
-      document.addEventListener('scroll', function (ev) {
-        var tb = document.getElementById('mui-top-btn');
-        if (tb && document.body.classList.contains('mui-mobile') && !document.querySelector('.iptv-mobile')) {
-          var t = ev.target;
-          if (t && t.scrollTop !== undefined && t.classList && t.classList.contains('scroll')) tb.classList.toggle('visible', t.scrollTop > 450);
-        }
-      }, true);
-      document.addEventListener('wheel', function (we) {
-        if (!document.body.classList.contains('mui-desktop')) return;
-        var line = we.target && we.target.closest ? we.target.closest('.items-line__body .scroll') : null;
-        if (line && Math.abs(we.deltaY) > Math.abs(we.deltaX) && line.scrollWidth > line.clientWidth) {
-          line.scrollLeft += we.deltaY;
-        }
-      }, { passive: true });
+
     }
     try { window.addEventListener('resize', applyTheme); window.addEventListener('orientationchange', function () { setTimeout(applyTheme, 200); }); } catch (e) {}
   }
