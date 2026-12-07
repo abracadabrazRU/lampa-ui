@@ -273,84 +273,84 @@ if (typeof Element !== 'undefined' && !Element.prototype.closest) {  Element.pro
     var queryStr = (title + (yr ? ' ' + yr : '') + ' трейлер').trim();
     var q = encodeURIComponent(queryStr);
     var host = 'rutube.' + 'ru';
+    var webSearch = 'https://' + host + '/search/?query=' + q;
     var apiSearch = 'https://' + host + '/api/search/video/?query=' + q + '&format=json';
 
-    if (Lampa.Noty && Lampa.Noty.show) Lampa.Noty.show('RuTube: поиск трейлеров...');
+    if (Lampa.Noty && Lampa.Noty.show) Lampa.Noty.show('Поиск русского трейлера...');
 
-    function fetchJson(targetUrl, onOk, onErr) {
-      var urls = [
-        'https://' + 'api.codetabs.' + 'com/v1/proxy?quest=' + encodeURIComponent(targetUrl),
-        'https://' + 'api.allorigins.' + 'win/get?url=' + encodeURIComponent(targetUrl),
-        'https://' + 'thingproxy.freeboard.' + 'io/fetch/' + targetUrl,
-        targetUrl
-      ];
-      var done = false, left = urls.length;
-      urls.forEach(function (u) {
-        var net = new Lampa.Reguest();
-        net.timeout(6500);
-        net.silent(u, function (res) {
-          if (done) return;
-          if (typeof res === 'string') { try { res = JSON.parse(res); } catch (e) { res = null; } }
-          if (res && typeof res.contents === 'string') { try { res = JSON.parse(res.contents); } catch (e2) { res = null; } }
-          if (res && (res.results || res.video_balancer || res.live_streams)) {
-            done = true;
-            onOk(res);
-          } else if (--left === 0 && !done) onErr();
-        }, function () {
-          if (--left === 0 && !done) onErr();
-        });
-      });
-    }
-
-    function playVideoId(vid, vtitle) {
-      if (Lampa.Noty && Lampa.Noty.show) Lampa.Noty.show('Загрузка видеопотока RuTube...');
-      var optUrl = 'https://' + host + '/api/play/options/' + vid + '/?no_404=true&referer=https%3A%2F%2F' + host + '&format=json';
-      fetchJson(optUrl, function (opt) {
-        var m3u8 = opt && opt.video_balancer && (opt.video_balancer.m3u8 || opt.video_balancer.default);
-        if (!m3u8 && opt && opt.live_streams && opt.live_streams.hls && opt.live_streams.hls[0]) m3u8 = opt.live_streams.hls[0].url;
-        if (m3u8 && Lampa.Player && typeof Lampa.Player.play === 'function') {
-          Lampa.Player.play({ title: vtitle || (title + ' — Трейлер'), url: m3u8 });
-          Lampa.Player.playlist([{ title: vtitle || (title + ' — Трейлер'), url: m3u8 }]);
-        } else {
-          if (Lampa.Noty && Lampa.Noty.show) Lampa.Noty.show('Видео недоступно для прямого воспроизведения');
-        }
-      }, function () {
-        if (Lampa.Noty && Lampa.Noty.show) Lampa.Noty.show('Не удалось получить поток RuTube');
-      });
-    }
-
-    fetchJson(apiSearch, function (data) {
-      var list = (data && data.results) ? data.results : [];
-      var trailers = list.filter(function (v) { return v && v.id && !v.is_adult; }).slice(0, 8);
-      if (!trailers.length) {
-        if (Lampa.Noty && Lampa.Noty.show) Lampa.Noty.show('Трейлеры на RuTube не найдены');
-        return;
-      }
+    function openSelectModal(trailers) {
       var prevCtrl = (Lampa.Controller && Lampa.Controller.enabled) ? Lampa.Controller.enabled().name : 'content';
       var box = $('<div style="padding:0.4em 0"></div>');
       trailers.forEach(function (v) {
-        var dur = v.duration ? Math.floor(v.duration / 60) + ':' + ('0' + (v.duration % 60)).slice(-2) : '';
-        var sub = (v.author && v.author.name ? v.author.name : 'RuTube') + (dur ? ' · ' + dur : '');
-        var row = $('<div class="selectbox-item selector" style="display:flex;align-items:center;gap:0.85em;padding:0.65em 0.85em;margin-bottom:0.45em;border-radius:0.8em"><div style="width:5.2em;height:3.1em;border-radius:0.5em;overflow:hidden;background:#1e293b;flex-shrink:0">' + (v.thumbnail_url ? '<img src="' + v.thumbnail_url + '" style="width:100%;height:100%;object-fit:cover">' : '') + '</div><div style="min-width:0;flex:1"><div style="font-weight:600;font-size:1.02em;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">' + (v.title || 'Трейлер') + '</div><div style="opacity:0.6;font-size:0.85em;margin-top:0.25em">' + sub + '</div></div></div>');
+        var row = $('<div class="selectbox-item selector" style="display:flex;align-items:center;gap:0.85em;padding:0.65em 0.85em;margin-bottom:0.45em;border-radius:0.8em"><div style="width:5.2em;height:3.1em;border-radius:0.5em;overflow:hidden;background:#1e293b;flex-shrink:0">' + (v.thumb ? '<img src="' + v.thumb + '" style="width:100%;height:100%;object-fit:cover">' : '') + '</div><div style="min-width:0;flex:1"><div style="font-weight:600;font-size:1.02em;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">' + v.title + '</div><div style="opacity:0.6;font-size:0.85em;margin-top:0.25em">' + v.sub + '</div></div></div>');
         row.on('hover:enter', function () {
           Lampa.Modal.close();
           if (Lampa.Controller) Lampa.Controller.toggle(prevCtrl);
-          playVideoId(v.id, v.title);
+          if (v.url) {
+            Lampa.Player.play({ title: v.title, url: v.url });
+            Lampa.Player.playlist([{ title: v.title, url: v.url }]);
+          } else if (v.vid) {
+            var optUrl = 'https://' + host + '/api/play/options/' + v.vid + '/?no_404=true&referer=https%3A%2F%2F' + host + '&format=json';
+            var n2 = new Lampa.Reguest();
+            n2.timeout(5000);
+            n2.native ? n2.native(optUrl, function (opt) {
+              var m3u8 = opt && opt.video_balancer && (opt.video_balancer.m3u8 || opt.video_balancer.default);
+              if (m3u8) { Lampa.Player.play({ title: v.title, url: m3u8 }); Lampa.Player.playlist([{ title: v.title, url: m3u8 }]); }
+              else copyText(webSearch);
+            }, function () { copyText(webSearch); }) : copyText(webSearch);
+          }
         });
         box.append(row);
       });
       Lampa.Modal.open({
-        title: 'RuTube — Трейлеры',
+        title: 'Трейлеры — ' + (title || 'Видео'),
         size: 'medium',
         html: box,
-        onBack: function () {
-          Lampa.Modal.close();
-          if (Lampa.Controller) Lampa.Controller.toggle(prevCtrl);
-        }
+        onBack: function () { Lampa.Modal.close(); if (Lampa.Controller) Lampa.Controller.toggle(prevCtrl); }
       });
-    }, function () {
-      if (Lampa.Noty && Lampa.Noty.show) Lampa.Noty.show('Шлюзы RuTube перегружены — попробуйте ещё раз через пару секунд');
-    });
+    }
+
+    function fallbackViaLampaOrCopy() {
+      if (Lampa.Api && typeof Lampa.Api.videos === 'function' && movie && movie.id) {
+        Lampa.Api.videos(movie, function (res) {
+          var vids = (res && res.results) ? res.results : [];
+          var direct = vids.filter(function (x) { return x && x.url && /^https?:\/\//i.test(x.url) && x.site !== 'YouTube'; });
+          if (direct.length) {
+            openSelectModal(direct.slice(0, 6).map(function (x) {
+              return { title: x.name || (title + ' — Трейлер'), sub: (x.site || 'Lampa') + (x.iso_639_1 ? ' · ' + x.iso_639_1.toUpperCase() : ''), url: x.url, thumb: movie.backdrop_path ? Lampa.Api.img(movie.backdrop_path, 'w300') : '' };
+            }));
+            return;
+          }
+          copyText(webSearch);
+          if (Lampa.Noty && Lampa.Noty.show) Lampa.Noty.show('Ссылка на поиск трейлера в RuTube скопирована');
+        }, function () {
+          copyText(webSearch);
+          if (Lampa.Noty && Lampa.Noty.show) Lampa.Noty.show('Ссылка на поиск трейлера в RuTube скопирована');
+        });
+      } else {
+        copyText(webSearch);
+        if (Lampa.Noty && Lampa.Noty.show) Lampa.Noty.show('Ссылка на поиск трейлера в RuTube скопирована');
+      }
+    }
+
+    var net = new Lampa.Reguest();
+    net.timeout(4500);
+    var reqFn = typeof net.native === 'function' ? net.native.bind(net) : net.silent.bind(net);
+    reqFn(apiSearch, function (data) {
+      if (typeof data === 'string') { try { data = JSON.parse(data); } catch (e) { data = null; } }
+      var list = (data && data.results) ? data.results : [];
+      var trailers = list.filter(function (v) { return v && v.id && !v.is_adult; }).slice(0, 8);
+      if (!trailers.length) return fallbackViaLampaOrCopy();
+      openSelectModal(trailers.map(function (v) {
+        var dur = v.duration ? Math.floor(v.duration / 60) + ':' + ('0' + (v.duration % 60)).slice(-2) : '';
+        return {
+          title: v.title || 'Трейлер',
+          sub: (v.author && v.author.name ? v.author.name : 'RuTube') + (dur ? ' · ' + dur : ''),
+          vid: v.id,
+          thumb: v.thumbnail_url || ''
+        };
+      }));
+    }, fallbackViaLampaOrCopy);
   }
 
   function initSettings() {
