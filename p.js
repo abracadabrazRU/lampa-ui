@@ -290,14 +290,16 @@ if (typeof Element !== 'undefined' && !Element.prototype.closest) {  Element.pro
             Lampa.Player.play({ title: v.title, url: v.url });
             Lampa.Player.playlist([{ title: v.title, url: v.url }]);
           } else if (v.vid) {
-            var embedUrl = 'https://' + host + '/play/embed/' + v.vid + '/';
-            var wrap = $('<div style="width:100%;height:72vh;background:#000;border-radius:0.8em;overflow:hidden"><iframe src="' + embedUrl + '" style="width:100%;height:100%;border:0" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowfullscreen></iframe></div>');
-            Lampa.Modal.open({
-              title: v.title || (title + ' — Трейлер'),
-              size: 'full',
-              html: wrap,
-              onBack: function () { Lampa.Modal.close(); if (Lampa.Controller) Lampa.Controller.toggle(prevCtrl); }
-            });
+            var embedUrl = 'https://' + host + '/play/embed/' + v.vid + '/?skinColor=38bdf8';
+            var wrap = $('<div style="position:fixed;inset:0;z-index:9999;background:#000;display:flex;flex-direction:column"><div style="display:flex;align-items:center;justify-content:space-between;padding:0.5em 0.9em;background:rgba(10,12,18,0.92);border-bottom:1px solid rgba(255,255,255,0.12)"><div style="font-size:0.95em;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:1em;color:#fff">' + (v.title || title) + '</div><div class="mui-rt-close selector" style="padding:0.35em 0.85em;border-radius:0.6em;background:rgba(255,255,255,0.16);color:#fff;font-weight:700;font-size:0.9em;cursor:pointer;flex-shrink:0">✕ Закрыть</div></div><iframe src="' + embedUrl + '" style="width:100%;flex:1;border:0" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowfullscreen></iframe></div>');
+            var closeOverlay = function () {
+              wrap.remove();
+              window._muiCloseRtOverlay = null;
+              if (Lampa.Controller) Lampa.Controller.toggle(prevCtrl);
+            };
+            window._muiCloseRtOverlay = closeOverlay;
+            wrap.find('.mui-rt-close').on('click hover:enter', closeOverlay);
+            $(document.body).append(wrap);
           }
         });
         box.append(row);
@@ -632,6 +634,7 @@ if (typeof Element !== 'undefined' && !Element.prototype.closest) {  Element.pro
     if (document.body && !document.getElementById('mui-back-btn')) {
       var back = $('<div id="mui-back-btn" title="Назад"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></div>');
       back.on('click hover:enter', function () {
+        if (window._muiCloseRtOverlay) { window._muiCloseRtOverlay(); return; }
         if (document.querySelector('.player') && Lampa.Player && typeof Lampa.Player.close === 'function') Lampa.Player.close();
         else if (document.body.classList.contains('settings--open') || document.body.classList.contains('selectbox--open') || document.body.classList.contains('modal--open')) { if (Lampa.Controller && typeof Lampa.Controller.back === 'function') Lampa.Controller.back(); else (Lampa.Activity.backward ? Lampa.Activity.backward() : Lampa.Activity.back()); } else (Lampa.Activity.backward ? Lampa.Activity.backward() : Lampa.Activity.back());
       });
