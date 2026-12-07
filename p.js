@@ -311,7 +311,7 @@
 
     var urls = [
       apiUrl,
-      'https://' + 'https://codetabs.com' + '/v1/proxy?quest=' + encodeURIComponent(apiUrl),
+      'https://codetabs.com' + '/v1/proxy?quest=' + encodeURIComponent(apiUrl),
       'https://' + 'thingproxy.freeboard.io' + '/fetch/' + apiUrl,
       'https://' + 'api.allorigins.win' + '/get?url=' + encodeURIComponent(apiUrl)
     ];
@@ -583,22 +583,7 @@
       'body.mui-mode-pro .settings-param.focus,body.mui-mode-pro .selectbox-item.focus{background:linear-gradient(135deg,#fff 0%,#e2e8f0 100%) !important;color:#07090e !important}',
       'body.mui-tv.mui-mode-pro .menu,body.mui-tv.mui-mode-pro .full-start__button,body.mui-tv.mui-mode-pro .modal__content,body.mui-tv.mui-mode-pro .selectbox__content,body.mui-tv.mui-mode-pro .settings__content,body.mui-tv.mui-mode-pro .player-panel{-webkit-backdrop-filter:none !important;backdrop-filter:none !important;background-color:rgba(12,15,24,0.96) !important}',
       'body.mui-tv.mui-mode-pro *{transition:none !important}',
-      'body.mui-mobile .head__body{padding:0.4em 0.8em !important}',
-      'body.mui-mobile .head__actions{gap:0.35em !important}',
-      'body.mui-mobile.mui-portrait .items-line{margin-top:0.5em !important;margin-bottom:0.4em !important}','body.mui-mobile.mui-portrait .items-line__head{margin-bottom:0.45em !important}','body.mui-mobile.mui-portrait .items-line__body .card{width:29.5vw !important;min-width:29.5vw !important}','body.mui-mobile .scroll,body.mui-mobile .scroll__content,body.mui-mobile .items-line__body{touch-action:pan-x pan-y !important;pointer-events:auto !important}','body.mui-mobile.mui-landscape .items-line__body{overflow-x:auto !important;-webkit-overflow-scrolling:touch !important}',
-      'body.mui-mobile.mui-landscape .items-line__body .card{width:19vw !important;min-width:19vw !important}',
-      'body.mui-mobile .navigation-bar{background:rgba(10,13,20,0.94) !important;border-top:1px solid rgba(255,255,255,0.1) !important;padding-bottom:env(safe-area-inset-bottom,0px) !important}',
-      'body.mui-mobile.mui-portrait .full-start{padding-top:0.4em !important}',
-      'body.mui-mobile.mui-portrait .full-start__buttons{display:grid !important;grid-template-columns:1fr 1fr !important;gap:0.55em !important}',
-      'body.mui-mobile.mui-portrait .full-start__button{width:100% !important;justify-content:center !important;margin:0 !important}',
-      'body.mui-mobile.mui-portrait .scroll__body{padding-bottom:calc(5em + env(safe-area-inset-bottom,0px)) !important}',
-      'body.mui-mobile.mui-landscape .head{padding:0.4em 1em !important}',
-      'body.mui-mobile.mui-landscape .full-start{padding-top:0.5em !important}',
-      'body.mui-mobile.mui-landscape .full-start__poster{width:11em !important}',
-      'body.mui-mobile.mui-landscape .full-start__title{font-size:1.7em !important}',
-      'body.mui-mobile.mui-landscape .full-start__buttons{display:flex !important;flex-wrap:wrap !important;gap:0.5em !important}',
-      'body.mui-mobile.mui-landscape .wrap__left,body.mui-mobile.mui-landscape .activity__body{padding-left:env(safe-area-inset-left,0px) !important;padding-right:env(safe-area-inset-right,0px) !important}',
-      'body.mui-tablet .full-start__poster{width:14em !important}',
+      'body.mui-mobile .head__body{padding:0.35em 0.7em !important}','body.mui-mobile .head__actions{gap:0.3em !important}','body.mui-mobile.mui-portrait .items-line:first-child{margin-top:0 !important}','body.mui-mobile.mui-portrait .items-line{margin-top:0.25em !important;margin-bottom:0.35em !important}','body.mui-mobile.mui-portrait .items-line__head{margin-bottom:0.35em !important;padding:0 0.7em !important}','body.mui-mobile.mui-portrait .items-line__body{padding:0 0.7em !important}','body.mui-mobile.mui-portrait .items-line__body .card{width:28.5vw !important;min-width:28.5vw !important;margin-right:0.55em !important}','body.mui-mobile .scroll,body.mui-mobile .scroll__content,body.mui-mobile .items-line__body{touch-action:pan-x pan-y !important;pointer-events:auto !important}','body.mui-mobile.mui-landscape .items-line__body{overflow-x:auto !important;-webkit-overflow-scrolling:touch !important}','body.mui-mobile.mui-landscape .items-line__body .card{width:19vw !important;min-width:19vw !important}','body.mui-mobile .navigation-bar{background:rgba(10,13,20,0.94) !important;border-top:1px solid rgba(255,255,255,0.1) !important;padding-bottom:env(safe-area-inset-bottom,0px) !important}','body.mui-mobile.mui-portrait .full-start,body.mui-mobile.mui-portrait .full-start-new{padding:0 0.7em !important;margin-top:0 !important}','body.mui-mobile.mui-portrait .full-start__poster img,body.mui-mobile.mui-portrait .full-start-new__poster img{max-height:36vh !important;object-fit:cover !important}','body.mui-mobile.mui-portrait .full-start__buttons,body.mui-mobile.mui-portrait .full-start-new__buttons{display:grid !important;grid-template-columns:repeat(2,minmax(0,1fr)) !important;gap:0.45em !important;width:100% !important}','body.mui-mobile.mui-portrait .full-start__button,body.mui-mobile.mui-portrait .full-start-new__button{width:100% !important;min-width:0 !important;padding:0.65em 0.5em !important;justify-content:center !important;margin:0 !important;overflow:hidden !important;text-overflow:ellipsis !important;white-space:nowrap !important;box-sizing:border-box !important}','body.mui-mobile.mui-portrait .scroll__body{padding-bottom:calc(4.8em + env(safe-area-inset-bottom,0px)) !important}','body.mui-mobile.mui-landscape .head{padding:0.4em 1em !important}','body.mui-mobile.mui-landscape .full-start{padding-top:0.5em !important}','body.mui-mobile.mui-landscape .full-start__poster{width:11em !important}','body.mui-mobile.mui-landscape .full-start__title{font-size:1.7em !important}','body.mui-mobile.mui-landscape .full-start__buttons{display:flex !important;flex-wrap:wrap !important;gap:0.5em !important}','body.mui-mobile.mui-landscape .wrap__left,body.mui-mobile.mui-landscape .activity__body{padding-left:env(safe-area-inset-left,0px) !important;padding-right:env(safe-area-inset-right,0px) !important}','body.mui-tablet .full-start__poster{width:14em !important}',
       'body.mui-tablet .full-start__buttons{gap:0.65em !important}'
     ].join('');
     var style = document.createElement('style');
