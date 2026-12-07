@@ -275,18 +275,19 @@ if (typeof Element !== 'undefined' && !Element.prototype.closest) {  Element.pro
     var host = 'rutube.' + 'ru';
     var apiSearch = 'https://' + host + '/api/search/video/?query=' + q + '&format=json';
 
-    if (Lampa.Noty && Lampa.Noty.show) Lampa.Noty.show('Поиск трейлера на RuTube...');
+    if (Lampa.Noty && Lampa.Noty.show) Lampa.Noty.show('RuTube: поиск трейлеров...');
 
     function fetchJson(targetUrl, onOk, onErr) {
       var urls = [
-        targetUrl,
         'https://' + 'api.codetabs.' + 'com/v1/proxy?quest=' + encodeURIComponent(targetUrl),
-        'https://' + 'api.allorigins.' + 'win/get?url=' + encodeURIComponent(targetUrl)
+        'https://' + 'api.allorigins.' + 'win/get?url=' + encodeURIComponent(targetUrl),
+        'https://' + 'thingproxy.freeboard.' + 'io/fetch/' + targetUrl,
+        targetUrl
       ];
       var done = false, left = urls.length;
       urls.forEach(function (u) {
         var net = new Lampa.Reguest();
-        net.timeout(6000);
+        net.timeout(6500);
         net.silent(u, function (res) {
           if (done) return;
           if (typeof res === 'string') { try { res = JSON.parse(res); } catch (e) { res = null; } }
@@ -302,21 +303,16 @@ if (typeof Element !== 'undefined' && !Element.prototype.closest) {  Element.pro
     }
 
     function playVideoId(vid, vtitle) {
+      if (Lampa.Noty && Lampa.Noty.show) Lampa.Noty.show('Загрузка видеопотока RuTube...');
       var optUrl = 'https://' + host + '/api/play/options/' + vid + '/?no_404=true&referer=https%3A%2F%2F' + host + '&format=json';
       fetchJson(optUrl, function (opt) {
         var m3u8 = opt && opt.video_balancer && (opt.video_balancer.m3u8 || opt.video_balancer.default);
         if (!m3u8 && opt && opt.live_streams && opt.live_streams.hls && opt.live_streams.hls[0]) m3u8 = opt.live_streams.hls[0].url;
         if (m3u8 && Lampa.Player && typeof Lampa.Player.play === 'function') {
-          Lampa.Player.play({
-            title: vtitle || (title + ' — Трейлер'),
-            url: m3u8
-          });
-          Lampa.Player.playlist([{
-            title: vtitle || (title + ' — Трейлер'),
-            url: m3u8
-          }]);
+          Lampa.Player.play({ title: vtitle || (title + ' — Трейлер'), url: m3u8 });
+          Lampa.Player.playlist([{ title: vtitle || (title + ' — Трейлер'), url: m3u8 }]);
         } else {
-          if (Lampa.Noty && Lampa.Noty.show) Lampa.Noty.show('Поток RuTube недоступен для прямого плеера');
+          if (Lampa.Noty && Lampa.Noty.show) Lampa.Noty.show('Видео недоступно для прямого воспроизведения');
         }
       }, function () {
         if (Lampa.Noty && Lampa.Noty.show) Lampa.Noty.show('Не удалось получить поток RuTube');
@@ -325,31 +321,35 @@ if (typeof Element !== 'undefined' && !Element.prototype.closest) {  Element.pro
 
     fetchJson(apiSearch, function (data) {
       var list = (data && data.results) ? data.results : [];
-      var trailers = list.filter(function (v) { return v && v.id && !v.is_adult; }).slice(0, 6);
+      var trailers = list.filter(function (v) { return v && v.id && !v.is_adult; }).slice(0, 8);
       if (!trailers.length) {
-        if (Lampa.Noty && Lampa.Noty.show) Lampa.Noty.show('Трейлер на RuTube не найден');
+        if (Lampa.Noty && Lampa.Noty.show) Lampa.Noty.show('Трейлеры на RuTube не найдены');
         return;
       }
-      if (trailers.length === 1) {
-        playVideoId(trailers[0].id, trailers[0].title);
-      } else {
-        Lampa.Select.show({
-          title: 'Трейлеры на RuTube',
-          items: trailers.map(function (v) {
-            var dur = v.duration ? Math.floor(v.duration / 60) + ':' + ('0' + (v.duration % 60)).slice(-2) : '';
-            return {
-              title: v.title || 'Трейлер',
-              subtitle: (v.author && v.author.name ? v.author.name : 'RuTube') + (dur ? ' · ' + dur : ''),
-              vid: v.id
-            };
-          }),
-          onSelect: function (sel) {
-            playVideoId(sel.vid, sel.title);
-          }
+      var prevCtrl = (Lampa.Controller && Lampa.Controller.enabled) ? Lampa.Controller.enabled().name : 'content';
+      var box = $('<div style="padding:0.4em 0"></div>');
+      trailers.forEach(function (v) {
+        var dur = v.duration ? Math.floor(v.duration / 60) + ':' + ('0' + (v.duration % 60)).slice(-2) : '';
+        var sub = (v.author && v.author.name ? v.author.name : 'RuTube') + (dur ? ' · ' + dur : '');
+        var row = $('<div class="selectbox-item selector" style="display:flex;align-items:center;gap:0.85em;padding:0.65em 0.85em;margin-bottom:0.45em;border-radius:0.8em"><div style="width:5.2em;height:3.1em;border-radius:0.5em;overflow:hidden;background:#1e293b;flex-shrink:0">' + (v.thumbnail_url ? '<img src="' + v.thumbnail_url + '" style="width:100%;height:100%;object-fit:cover">' : '') + '</div><div style="min-width:0;flex:1"><div style="font-weight:600;font-size:1.02em;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">' + (v.title || 'Трейлер') + '</div><div style="opacity:0.6;font-size:0.85em;margin-top:0.25em">' + sub + '</div></div></div>');
+        row.on('hover:enter', function () {
+          Lampa.Modal.close();
+          if (Lampa.Controller) Lampa.Controller.toggle(prevCtrl);
+          playVideoId(v.id, v.title);
         });
-      }
+        box.append(row);
+      });
+      Lampa.Modal.open({
+        title: 'RuTube — Трейлеры',
+        size: 'medium',
+        html: box,
+        onBack: function () {
+          Lampa.Modal.close();
+          if (Lampa.Controller) Lampa.Controller.toggle(prevCtrl);
+        }
+      });
     }, function () {
-      if (Lampa.Noty && Lampa.Noty.show) Lampa.Noty.show('Поиск RuTube временно недоступен');
+      if (Lampa.Noty && Lampa.Noty.show) Lampa.Noty.show('Шлюзы RuTube перегружены — попробуйте ещё раз через пару секунд');
     });
   }
 
@@ -648,7 +648,7 @@ if (typeof Element !== 'undefined' && !Element.prototype.closest) {  Element.pro
   function start() {
     if (Lampa.Manifest && Array.isArray(Lampa.Manifest.plugins)) {
       Lampa.Manifest.plugins = Lampa.Manifest.plugins.filter(function (p) { return !(p && p.component === 'modern_ui'); });
-      Lampa.Manifest.plugins.push({ type: 'other', version: '1.0.0', name: 'Modern UI', description: 'Современный интерфейс и папки плагинов', component: 'modern_ui' });
+      Lampa.Manifest.plugins.push({ type: 'other', version: '1.2.0', name: 'Modern UI', description: 'Современный интерфейс и папки плагинов', component: 'modern_ui' });
     }
     injectStyles();
     initSettings();
