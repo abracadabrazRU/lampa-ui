@@ -271,20 +271,18 @@ if (typeof Element !== 'undefined' && !Element.prototype.closest) {  Element.pro
     var title = (movie && (movie.title || movie.name || movie.original_title || movie.original_name)) || '';
     var q = encodeURIComponent((title + ' трейлер').trim());
     var webSearchUrl = 'https://' + 'rutube.ru' + '/search/?query=' + q;
-    if (Lampa.Modal && typeof Lampa.Modal.open === 'function') {
-      var prevCtrl = (Lampa.Controller && Lampa.Controller.enabled) ? Lampa.Controller.enabled().name : 'content';
-      var wrap = $('<div style="width:100%;height:74vh;position:relative;border-radius:0.8em;overflow:hidden;background:#0b0e17"><iframe src="' + webSearchUrl + '" style="width:100%;height:100%;border:0" allow="autoplay; fullscreen; encrypted-media" allowfullscreen></iframe></div>');
-      Lampa.Modal.open({
-        title: 'RuTube — ' + (title || 'Трейлер'),
-        size: 'full',
-        html: wrap,
-        onBack: function () {
-          Lampa.Modal.close();
-          if (Lampa.Controller) Lampa.Controller.toggle(prevCtrl);
-        }
-      });
-    } else {
-      try { window.open(webSearchUrl, '_blank'); } catch (e) {}
+    if (Lampa.Noty && Lampa.Noty.show) Lampa.Noty.show('Открываем RuTube в новом окне...');
+    if (window.Android && typeof window.Android.openBrowser === 'function') {
+      try { window.Android.openBrowser(webSearchUrl); return; } catch (e) {}
+    }
+    var win = null;
+    try { win = window.open(webSearchUrl, '_system'); } catch (e) {}
+    if (!win) {
+      try { win = window.open(webSearchUrl, '_blank', 'noopener,noreferrer'); } catch (e2) {}
+    }
+    if (!win) {
+      copyText(webSearchUrl);
+      if (Lampa.Noty && Lampa.Noty.show) Lampa.Noty.show('Ссылка на RuTube скопирована — вставьте в браузер');
     }
   }
 
