@@ -90,7 +90,8 @@
     document.body.classList.add('mui-mode-' + mode);
     document.body.classList.add('mui-accent-' + accent);
     var tv = isTV();
-    var mob = !tv && (window.innerWidth < 768 || (isLand && window.innerHeight < 500));
+    var hasTouch = ('ontouchstart' in window || navigator.maxTouchPoints > 0);
+    var mob = !tv && (window.innerWidth < 768 || (hasTouch && window.innerWidth <= 960));
     var tab = !tv && !mob && window.innerWidth <= 1180 && ('ontouchstart' in window || navigator.maxTouchPoints > 0);
     document.body.classList.toggle('mui-tv', tv);
     document.body.classList.toggle('mui-mobile', mob);
@@ -584,9 +585,10 @@
       'body.mui-tv.mui-mode-pro *{transition:none !important}',
       'body.mui-mobile .head__body{padding:0.4em 0.8em !important}',
       'body.mui-mobile .head__actions{gap:0.35em !important}',
-      'body.mui-mobile.mui-portrait .items-line__body .card{width:29.5vw !important;min-width:29.5vw !important}',
+      'body.mui-mobile.mui-portrait .items-line{margin-top:0.5em !important;margin-bottom:0.4em !important}','body.mui-mobile.mui-portrait .items-line__head{margin-bottom:0.45em !important}','body.mui-mobile.mui-portrait .items-line__body .card{width:29.5vw !important;min-width:29.5vw !important}','body.mui-mobile .scroll,body.mui-mobile .scroll__content,body.mui-mobile .items-line__body{touch-action:pan-x pan-y !important;pointer-events:auto !important}','body.mui-mobile.mui-landscape .items-line__body{overflow-x:auto !important;-webkit-overflow-scrolling:touch !important}',
       'body.mui-mobile.mui-landscape .items-line__body .card{width:19vw !important;min-width:19vw !important}',
       'body.mui-mobile .navigation-bar{background:rgba(10,13,20,0.94) !important;border-top:1px solid rgba(255,255,255,0.1) !important;padding-bottom:env(safe-area-inset-bottom,0px) !important}',
+      'body.mui-mobile.mui-portrait .full-start{padding-top:0.4em !important}',
       'body.mui-mobile.mui-portrait .full-start__buttons{display:grid !important;grid-template-columns:1fr 1fr !important;gap:0.55em !important}',
       'body.mui-mobile.mui-portrait .full-start__button{width:100% !important;justify-content:center !important;margin:0 !important}',
       'body.mui-mobile.mui-portrait .scroll__body{padding-bottom:calc(5em + env(safe-area-inset-bottom,0px)) !important}',
@@ -709,7 +711,7 @@
       var _vTimer = null;
       document.addEventListener('scroll', function () { if (_vTimer) clearTimeout(_vTimer); _vTimer = setTimeout(colorizeVotes, 600); }, true);
     }
-    try { window.addEventListener('resize', applyTheme); } catch (e) {}
+    try { window.addEventListener('resize', applyTheme); window.addEventListener('orientationchange', function () { setTimeout(applyTheme, 200); }); } catch (e) {}
   }
 
   if (window.appready) start();
