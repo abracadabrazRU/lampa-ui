@@ -273,22 +273,84 @@ if (typeof Element !== 'undefined' && !Element.prototype.closest) {  Element.pro
     var queryStr = (title + (yr ? ' ' + yr : '') + ' трейлер').trim();
     var q = encodeURIComponent(queryStr);
     var host = 'rutube.' + 'ru';
-    var webUrl = 'https://' + host + '/search/?query=' + q;
-    var isAndroid = /Android/i.test(navigator.userAgent || '');
+    var apiSearch = 'https://' + host + '/api/search/video/?query=' + q + '&format=json';
 
-    if (isAndroid) {
-      var intentUrl = 'intent://' + host + '/search/?query=' + q + '#Intent;scheme=https;action=android.intent.action.VIEW;end';
-      try {
-        location.href = intentUrl;
+    if (Lampa.Noty && Lampa.Noty.show) Lampa.Noty.show('Поиск трейлера на RuTube...');
+
+    function fetchJson(targetUrl, onOk, onErr) {
+      var urls = [
+        targetUrl,
+        'https://' + 'api.codetabs.' + 'com/v1/proxy?quest=' + encodeURIComponent(targetUrl),
+        'https://' + 'api.allorigins.' + 'win/get?url=' + encodeURIComponent(targetUrl)
+      ];
+      var done = false, left = urls.length;
+      urls.forEach(function (u) {
+        var net = new Lampa.Reguest();
+        net.timeout(6000);
+        net.silent(u, function (res) {
+          if (done) return;
+          if (typeof res === 'string') { try { res = JSON.parse(res); } catch (e) { res = null; } }
+          if (res && typeof res.contents === 'string') { try { res = JSON.parse(res.contents); } catch (e2) { res = null; } }
+          if (res && (res.results || res.video_balancer || res.live_streams)) {
+            done = true;
+            onOk(res);
+          } else if (--left === 0 && !done) onErr();
+        }, function () {
+          if (--left === 0 && !done) onErr();
+        });
+      });
+    }
+
+    function playVideoId(vid, vtitle) {
+      var optUrl = 'https://' + host + '/api/play/options/' + vid + '/?no_404=true&referer=https%3A%2F%2F' + host + '&format=json';
+      fetchJson(optUrl, function (opt) {
+        var m3u8 = opt && opt.video_balancer && (opt.video_balancer.m3u8 || opt.video_balancer.default);
+        if (!m3u8 && opt && opt.live_streams && opt.live_streams.hls && opt.live_streams.hls[0]) m3u8 = opt.live_streams.hls[0].url;
+        if (m3u8 && Lampa.Player && typeof Lampa.Player.play === 'function') {
+          Lampa.Player.play({
+            title: vtitle || (title + ' — Трейлер'),
+            url: m3u8
+          });
+          Lampa.Player.playlist([{
+            title: vtitle || (title + ' — Трейлер'),
+            url: m3u8
+          }]);
+        } else {
+          if (Lampa.Noty && Lampa.Noty.show) Lampa.Noty.show('Поток RuTube недоступен для прямого плеера');
+        }
+      }, function () {
+        if (Lampa.Noty && Lampa.Noty.show) Lampa.Noty.show('Не удалось получить поток RuTube');
+      });
+    }
+
+    fetchJson(apiSearch, function (data) {
+      var list = (data && data.results) ? data.results : [];
+      var trailers = list.filter(function (v) { return v && v.id && !v.is_adult; }).slice(0, 6);
+      if (!trailers.length) {
+        if (Lampa.Noty && Lampa.Noty.show) Lampa.Noty.show('Трейлер на RuTube не найден');
         return;
-      } catch (e) {}
-    }
-    var win = null;
-    try { win = window.open(webUrl, '_blank', 'noopener,noreferrer'); } catch (e2) {}
-    if (!win) {
-      copyText(webUrl);
-      if (Lampa.Noty && Lampa.Noty.show) Lampa.Noty.show('Ссылка на RuTube скопирована в буфер обмена');
-    }
+      }
+      if (trailers.length === 1) {
+        playVideoId(trailers[0].id, trailers[0].title);
+      } else {
+        Lampa.Select.show({
+          title: 'Трейлеры на RuTube',
+          items: trailers.map(function (v) {
+            var dur = v.duration ? Math.floor(v.duration / 60) + ':' + ('0' + (v.duration % 60)).slice(-2) : '';
+            return {
+              title: v.title || 'Трейлер',
+              subtitle: (v.author && v.author.name ? v.author.name : 'RuTube') + (dur ? ' · ' + dur : ''),
+              vid: v.id
+            };
+          }),
+          onSelect: function (sel) {
+            playVideoId(sel.vid, sel.title);
+          }
+        });
+      }
+    }, function () {
+      if (Lampa.Noty && Lampa.Noty.show) Lampa.Noty.show('Поиск RuTube временно недоступен');
+    });
   }
 
   function initSettings() {
