@@ -290,14 +290,14 @@ if (typeof Element !== 'undefined' && !Element.prototype.closest) {  Element.pro
             Lampa.Player.play({ title: v.title, url: v.url });
             Lampa.Player.playlist([{ title: v.title, url: v.url }]);
           } else if (v.vid) {
-            var optUrl = 'https://' + host + '/api/play/options/' + v.vid + '/?no_404=true&referer=https%3A%2F%2F' + host + '&format=json';
-            var n2 = new Lampa.Reguest();
-            n2.timeout(5000);
-            n2.native ? n2.native(optUrl, function (opt) {
-              var m3u8 = opt && opt.video_balancer && (opt.video_balancer.m3u8 || opt.video_balancer.default);
-              if (m3u8) { Lampa.Player.play({ title: v.title, url: m3u8 }); Lampa.Player.playlist([{ title: v.title, url: m3u8 }]); }
-              else copyText(webSearch);
-            }, function () { copyText(webSearch); }) : copyText(webSearch);
+            var embedUrl = 'https://' + host + '/play/embed/' + v.vid + '/';
+            var wrap = $('<div style="width:100%;height:72vh;background:#000;border-radius:0.8em;overflow:hidden"><iframe src="' + embedUrl + '" style="width:100%;height:100%;border:0" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowfullscreen></iframe></div>');
+            Lampa.Modal.open({
+              title: v.title || (title + ' — Трейлер'),
+              size: 'full',
+              html: wrap,
+              onBack: function () { Lampa.Modal.close(); if (Lampa.Controller) Lampa.Controller.toggle(prevCtrl); }
+            });
           }
         });
         box.append(row);
